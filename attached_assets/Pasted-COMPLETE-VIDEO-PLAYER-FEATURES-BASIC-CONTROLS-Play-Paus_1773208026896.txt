@@ -1,0 +1,121 @@
+COMPLETE VIDEO PLAYER FEATURES
+===================================
+
+🎮 BASIC CONTROLS:
+→ Play / Pause
+→ Stop
+→ Next / Previous file
+→ Repeat (Off/One/All)
+→ Shuffle
+→ Mini player (floating)
+→ Background play
+→ Picture-in-Picture (PiP)
+→ Lock screen controls
+→ Notification player controls
+
+⏩ SEEKING & NAVIGATION:
+→ Tap to seek (timeline bar)
+→ Double tap left = -10 sec
+→ Double tap right = +10 sec
+→ Long press = fast forward
+→ Swipe left/right = seek
+→ Frame by frame (pause mein)
+→ Chapter navigation
+→ Bookmark / Resume position
+→ Jump to time (type manually)
+
+🔊 AUDIO CONTROLS:
+→ Swipe right side UP/DOWN = Volume
+→ Volume boost (200% tak)
+→ Audio track change
+   (Multi-language tracks)
+→ Audio delay adjust
+   (-/+ milliseconds)
+→ Equalizer (Bass/Treble etc)
+→ Surround sound / Virtual
+→ Headphone mode
+→ Bluetooth audio support
+→ Audio only mode
+→ Background audio play
+
+☀️ BRIGHTNESS & DISPLAY:
+→ Swipe left side UP/DOWN = Brightness
+→ Auto brightness
+→ Night mode / Dark filter
+→ Screen zoom (pinch)
+→ Aspect ratio change
+   (4:3, 16:9, Full, Crop, etc)
+→ Video zoom (pinch to zoom)
+→ Pan & scan
+→ Rotate lock
+→ Portrait / Landscape auto
+→ Edge-to-edge fullscreen
+
+📝 SUBTITLE FEATURES:
+→ .srt support
+→ .ass / .ssa support
+→ .vtt support
+→ Auto subtitle load
+   (Same folder, same name)
+→ Online subtitle search
+   (OpenSubtitles)
+→ Subtitle delay adjust
+   (-/+ milliseconds)
+→ Font size change
+→ Font color change
+→ Font style change
+→ Background color/opacity
+→ Subtitle position
+   (Top/Bottom/Custom)
+→ Encoding change
+   (UTF-8, Arabic, etc)
+→ Multiple subtitle tracks
+
+⚡ PLAYBACK SPEED:
+→ 0.25x
+→ 0.5x
+→ 0.75x
+→ 1.0x (Normal)
+→ 1.25x
+→ 1.5x
+→ 1.75x
+→ 2.0x
+→ Custom speed
+→ Speed gesture
+   (Long press = 2x)
+
+📁 FILE & FORMAT SUPPORT:
+→ MP4, MKV, AVI, MOV
+→ FLV, WMV, 3GP, WebM
+→ MP3, AAC, FLAC, WAV
+→ OGG, M4A, OPUS
+→ M3U8 (Streaming)
+→ Network stream (URL paste)
+→ FTP / SMB / DLNA
+→ ZIP ke andar video
+→ RAR ke andar video
+
+🗂️ LIBRARY & MANAGEMENT:
+→ Auto scan all videos
+→ Folder browsing
+→ Recent files
+→ Favorites / Bookmarks
+→ Continue watching
+→ Watch history
+→ Sort by name/date/size
+→ Search files
+→ Hide files/folders
+→ Thumbnail generation
+→ File info (codec, bitrate)
+→ Delete from app
+
+🖥️ HARDWARE & PERFORMANCE:
+→ Hardware decoding (HW)
+→ Software decoding (SW)
+→ Auto decoder selection
+→ Multi-core decoding
+→ 4K / 8K support
+→ HDR support
+→ 10-bit color support
+→ High frame rate (60/120fps)
+→ Low memory mode
