@@ -4,13 +4,14 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  Animated,
-  Platform,
   PanResponder,
+  Platform,
+  Animated,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import { BlurView } from 'expo-blur';
 import Colors from '@/constants/colors';
 import { usePlayer } from '@/context/PlayerContext';
 
@@ -27,17 +28,23 @@ export function MiniPlayer() {
     player,
   } = usePlayer();
   const insets = useSafeAreaInsets();
+  const translateY = useRef(new Animated.Value(0)).current;
 
   const progress = duration > 0 ? Math.min(currentTime / duration, 1) : 0;
 
   const panResponder = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponder: (_evt, gestureState) =>
-        Math.abs(gestureState.dy) > 10,
-      onPanResponderRelease: (_evt, gestureState) => {
-        if (gestureState.dy > 40) {
+      onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 8 && g.dy > 0,
+      onPanResponderMove: (_e, g) => {
+        if (g.dy > 0) translateY.setValue(g.dy);
+      },
+      onPanResponderRelease: (_e, g) => {
+        if (g.dy > 50) {
           setShowMiniPlayer(false);
-          player.pause();
+          try { player.pause(); } catch {}
+          translateY.setValue(0);
+        } else {
+          Animated.spring(translateY, { toValue: 0, useNativeDriver: true }).start();
         }
       },
     })
@@ -45,55 +52,56 @@ export function MiniPlayer() {
 
   if (!currentVideo || !showMiniPlayer) return null;
 
-  const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
+  const bottomPos = Platform.OS === 'web' ? 34 + 12 : insets.bottom + 12;
+  const isIOS = Platform.OS === 'ios';
 
-  return (
-    <Animated.View
-      style={[styles.container, { bottom: bottomInset + 8 }]}
-      {...panResponder.panHandlers}
-    >
-      <View style={styles.progressBar}>
+  const content = (
+    <View style={styles.inner}>
+      <View style={styles.progress}>
         <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
       </View>
-
       <TouchableOpacity
-        style={styles.inner}
+        style={styles.innerContent}
         onPress={() => router.push('/player')}
-        activeOpacity={0.9}
+        activeOpacity={0.95}
       >
-        <View style={styles.thumbnail}>
-          <MaterialCommunityIcons name="video" size={22} color={Colors.accent} />
+        <View style={styles.thumbWrap}>
+          <MaterialCommunityIcons name="video-play" size={20} color={Colors.accent} />
         </View>
-
         <View style={styles.info}>
-          <Text style={styles.title} numberOfLines={1}>
-            {currentVideo.name}
-          </Text>
-          <Text style={styles.subtitle} numberOfLines={1}>
-            {isPlaying ? 'Playing' : 'Paused'}
-          </Text>
+          <Text style={styles.title} numberOfLines={1}>{currentVideo.name}</Text>
+          <Text style={styles.subtitle}>{isPlaying ? 'Now Playing' : 'Paused'}</Text>
         </View>
-
-        <TouchableOpacity onPress={togglePlayPause} style={styles.btn} hitSlop={10}>
+        <TouchableOpacity onPress={togglePlayPause} style={styles.btn} hitSlop={12}>
           <Ionicons
             name={isPlaying ? 'pause' : 'play'}
-            size={24}
+            size={22}
             color={Colors.text}
           />
         </TouchableOpacity>
-
-        <TouchableOpacity onPress={nextTrack} style={styles.btn} hitSlop={10}>
-          <Ionicons name="play-skip-forward" size={22} color={Colors.textSec} />
+        <TouchableOpacity onPress={nextTrack} style={styles.btn} hitSlop={12}>
+          <Ionicons name="play-skip-forward" size={20} color={Colors.textSec} />
         </TouchableOpacity>
-
         <TouchableOpacity
           onPress={() => setShowMiniPlayer(false)}
           style={styles.btn}
-          hitSlop={10}
+          hitSlop={12}
         >
-          <Ionicons name="close" size={20} color={Colors.textDim} />
+          <Ionicons name="close" size={18} color={Colors.textDim} />
         </TouchableOpacity>
       </TouchableOpacity>
+    </View>
+  );
+
+  return (
+    <Animated.View
+      style={[styles.container, { bottom: bottomPos, transform: [{ translateY }] }]}
+      {...panResponder.panHandlers}
+    >
+      {isIOS ? (
+        <BlurView intensity={80} tint="light" style={StyleSheet.absoluteFill} />
+      ) : null}
+      {content}
     </Animated.View>
   );
 }
@@ -103,38 +111,44 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 12,
     right: 12,
-    backgroundColor: Colors.surfaceAlt,
-    borderRadius: 14,
+    borderRadius: 18,
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
-    elevation: 10,
+    backgroundColor: Platform.OS === 'ios' ? 'rgba(255,255,255,0.85)' : Colors.card,
+    ...Platform.select({
+      ios: {
+        shadowColor: Colors.shadow,
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 1,
+        shadowRadius: 20,
+      },
+      android: { elevation: 8 },
+      web: { boxShadow: `0 8px 32px ${Colors.shadow}` },
+    }),
     zIndex: 999,
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  progressBar: {
-    height: 2,
+  progress: {
+    height: 2.5,
     backgroundColor: Colors.border,
   },
   progressFill: {
     height: '100%',
     backgroundColor: Colors.accent,
   },
-  inner: {
+  inner: {},
+  innerContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     gap: 10,
   },
-  thumbnail: {
-    width: 40,
-    height: 40,
-    borderRadius: 8,
-    backgroundColor: Colors.surface,
+  thumbWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: Colors.accentDim,
     alignItems: 'center',
     justifyContent: 'center',
   },

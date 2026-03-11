@@ -74,7 +74,7 @@ export default function RootLayout() {
         <GestureHandlerRootView style={{ flex: 1 }}>
           <KeyboardProvider>
             <PlayerProvider>
-              <StatusBar style="light" />
+              <StatusBar style="dark" />
               <RootLayoutNav />
             </PlayerProvider>
           </KeyboardProvider>

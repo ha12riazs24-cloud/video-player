@@ -1,10 +1,5 @@
 import React, { useRef, useState } from 'react';
-import {
-  View,
-  StyleSheet,
-  PanResponder,
-  Text,
-} from 'react-native';
+import { View, StyleSheet, PanResponder, Text } from 'react-native';
 import Colors from '@/constants/colors';
 import { formatTime } from '@/utils/srtParser';
 
@@ -13,16 +8,17 @@ interface SeekBarProps {
   duration: number;
   onSeek: (time: number) => void;
   onSeeking?: (seeking: boolean) => void;
+  light?: boolean;
 }
 
-export function SeekBar({ currentTime, duration, onSeek, onSeeking }: SeekBarProps) {
+export function SeekBar({ currentTime, duration, onSeek, onSeeking, light }: SeekBarProps) {
   const barRef = useRef<View>(null);
-  const barWidthRef = useRef(0);
   const [isSeeking, setIsSeeking] = useState(false);
   const [seekPreview, setSeekPreview] = useState(0);
 
   const progress = duration > 0 ? Math.min(currentTime / duration, 1) : 0;
   const displayTime = isSeeking ? seekPreview : currentTime;
+  const thumbProgress = isSeeking && duration > 0 ? seekPreview / duration : progress;
 
   const panResponder = useRef(
     PanResponder.create({
@@ -31,24 +27,21 @@ export function SeekBar({ currentTime, duration, onSeek, onSeeking }: SeekBarPro
       onPanResponderGrant: (evt) => {
         setIsSeeking(true);
         onSeeking?.(true);
-        barRef.current?.measure((_x, _y, width, _h, pageX, _pageY) => {
-          barWidthRef.current = width;
+        barRef.current?.measure((_x, _y, width, _h, pageX) => {
           const ratio = Math.max(0, Math.min(1, (evt.nativeEvent.pageX - pageX) / width));
           setSeekPreview(ratio * duration);
         });
       },
       onPanResponderMove: (evt) => {
-        barRef.current?.measure((_x, _y, width, _h, pageX, _pageY) => {
-          barWidthRef.current = width;
+        barRef.current?.measure((_x, _y, width, _h, pageX) => {
           const ratio = Math.max(0, Math.min(1, (evt.nativeEvent.pageX - pageX) / width));
           setSeekPreview(ratio * duration);
         });
       },
       onPanResponderRelease: (evt) => {
-        barRef.current?.measure((_x, _y, width, _h, pageX, _pageY) => {
+        barRef.current?.measure((_x, _y, width, _h, pageX) => {
           const ratio = Math.max(0, Math.min(1, (evt.nativeEvent.pageX - pageX) / width));
-          const seekTime = ratio * duration;
-          onSeek(seekTime);
+          onSeek(ratio * duration);
           setIsSeeking(false);
           onSeeking?.(false);
         });
@@ -60,13 +53,14 @@ export function SeekBar({ currentTime, duration, onSeek, onSeeking }: SeekBarPro
     })
   ).current;
 
-  const thumbProgress = isSeeking && duration > 0 ? seekPreview / duration : progress;
+  const timeColor = light ? 'rgba(255,255,255,0.7)' : Colors.textSec;
+  const trackBg = light ? 'rgba(255,255,255,0.25)' : Colors.seekBg;
 
   return (
     <View style={styles.container}>
-      <Text style={styles.time}>{formatTime(displayTime)}</Text>
+      <Text style={[styles.time, { color: timeColor }]}>{formatTime(displayTime)}</Text>
       <View style={styles.barContainer} ref={barRef} {...panResponder.panHandlers}>
-        <View style={styles.track}>
+        <View style={[styles.track, { backgroundColor: trackBg }]}>
           <View style={[styles.fill, { width: `${thumbProgress * 100}%` }]} />
           <View
             style={[
@@ -77,7 +71,7 @@ export function SeekBar({ currentTime, duration, onSeek, onSeeking }: SeekBarPro
           />
         </View>
       </View>
-      <Text style={styles.time}>{formatTime(duration)}</Text>
+      <Text style={[styles.time, { color: timeColor }]}>{formatTime(duration)}</Text>
     </View>
   );
 }
@@ -96,7 +90,6 @@ const styles = StyleSheet.create({
   },
   track: {
     height: 3,
-    backgroundColor: Colors.seekBg,
     borderRadius: 2,
     position: 'relative',
   },
@@ -111,19 +104,14 @@ const styles = StyleSheet.create({
     width: 13,
     height: 13,
     borderRadius: 7,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: Colors.accent,
     marginLeft: -6.5,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 3,
-    elevation: 4,
   },
   thumbActive: {
     transform: [{ scale: 1.4 }],
+    backgroundColor: '#FFFFFF',
   },
   time: {
-    color: Colors.textSec,
     fontSize: 12,
     fontFamily: 'Inter_500Medium',
     minWidth: 40,
