@@ -81,7 +81,7 @@ export function VideoCard({
       activeOpacity={0.75}
     >
       <View style={[styles.thumbnail, { borderColor: extColor + '30' }]}>
-        <MaterialCommunityIcons name="video-play" size={26} color={extColor} />
+        <MaterialCommunityIcons name="movie-play" size={26} color={extColor} />
         <View style={[styles.extBadge, { backgroundColor: extColor + '18' }]}>
           <Text style={[styles.extText, { color: extColor }]}>{ext}</Text>
         </View>

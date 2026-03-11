@@ -16,7 +16,6 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '@/constants/colors';
 import { usePlayer, VideoItem } from '@/context/PlayerContext';
 import { VideoCard } from '@/components/VideoCard';

@@ -66,7 +66,7 @@ export function MiniPlayer() {
         activeOpacity={0.95}
       >
         <View style={styles.thumbWrap}>
-          <MaterialCommunityIcons name="video-play" size={20} color={Colors.accent} />
+          <MaterialCommunityIcons name="movie-play" size={20} color={Colors.accent} />
         </View>
         <View style={styles.info}>
           <Text style={styles.title} numberOfLines={1}>{currentVideo.name}</Text>
