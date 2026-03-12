@@ -20,7 +20,7 @@ export function SubtitleOverlay({ subtitle, settings, bottomOffset = 60 }: Subti
     : { bottom: bottomOffset + insets.bottom };
 
   return (
-    <View style={[styles.container, position]} pointerEvents="none">
+    <View style={[styles.container, position, { pointerEvents: 'none' } as any]}>
       <Text
         style={[
           styles.text,

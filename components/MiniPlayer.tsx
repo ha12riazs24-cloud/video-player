@@ -44,7 +44,7 @@ export function MiniPlayer() {
           try { player.pause(); } catch {}
           translateY.setValue(0);
         } else {
-          Animated.spring(translateY, { toValue: 0, useNativeDriver: true }).start();
+          Animated.spring(translateY, { toValue: 0, useNativeDriver: Platform.OS !== 'web' }).start();
         }
       },
     })
