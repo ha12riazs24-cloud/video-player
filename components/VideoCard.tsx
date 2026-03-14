@@ -49,7 +49,7 @@ function getExtColor(ext: string): string {
   return map[ext] || '#6B7280';
 }
 
-export function VideoCard({
+const VideoCardComponent = ({
   video,
   isPlaying,
   isFavorite,
@@ -58,7 +58,7 @@ export function VideoCard({
   onLongPress,
   onFavorite,
   onDelete,
-}: VideoCardProps) {
+}: VideoCardProps) => {
   const ext = getFileExt(video.name);
   const extColor = getExtColor(ext);
   const progressRatio =
@@ -145,7 +145,9 @@ export function VideoCard({
       </View>
     </TouchableOpacity>
   );
-}
+};
+
+export const VideoCard = React.memo(VideoCardComponent);
 
 const styles = StyleSheet.create({
   card: {

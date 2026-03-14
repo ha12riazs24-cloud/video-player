@@ -248,11 +248,11 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     } catch {}
   }
 
-  function getSavedPosition(id: string): number {
+  const getSavedPosition = useCallback((id: string): number => {
     return savedPositionsRef.current[id] ?? 0;
-  }
+  }, []);
 
-  function handleAutoNext() {
+  const handleAutoNext = useCallback(() => {
     const q = queueRef.current;
     const qi = queueIndexRef.current;
     const { shuffle } = settingsRef.current;
@@ -264,9 +264,19 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     setCurrentVideo(nextVideo);
     try { player.replace({ uri: nextVideo.uri }); player.play(); } catch {}
     addHistoryEntry(nextVideo);
-  }
+  }, [player, addHistoryEntry]);
 
-  function loadVideo(video: VideoItem, queueList?: VideoItem[], idx?: number) {
+  const addHistoryEntry = useCallback((video: VideoItem) => {
+    setHistory((prev) => {
+      const filtered = prev.filter((h) => h.video.id !== video.id);
+      const newEntry: WatchHistoryEntry = { video, position: 0, watchedAt: Date.now() };
+      const updated = [newEntry, ...filtered].slice(0, 50);
+      AsyncStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(updated)).catch(() => {});
+      return updated;
+    });
+  }, []);
+
+  const loadVideo = useCallback((video: VideoItem, queueList?: VideoItem[], idx?: number) => {
     const newQueue = queueList ?? [video];
     const newIdx = idx ?? 0;
 
@@ -291,43 +301,33 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
     try { player.play(); } catch {}
     addHistoryEntry(video);
-  }
+  }, [player, addHistoryEntry]);
 
-  function addHistoryEntry(video: VideoItem) {
-    setHistory((prev) => {
-      const filtered = prev.filter((h) => h.video.id !== video.id);
-      const newEntry: WatchHistoryEntry = { video, position: 0, watchedAt: Date.now() };
-      const updated = [newEntry, ...filtered].slice(0, 50);
-      AsyncStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(updated)).catch(() => {});
-      return updated;
-    });
-  }
-
-  function togglePlayPause() {
+  const togglePlayPause = useCallback(() => {
     try {
       if (player.playing) { player.pause(); } else { player.play(); }
     } catch {}
-  }
+  }, [player]);
 
-  function seekTo(time: number) {
+  const seekTo = useCallback((time: number) => {
     try { player.currentTime = Math.max(0, Math.min(time, duration)); } catch {}
-  }
+  }, [player, duration]);
 
-  function setVolume(v: number) {
+  const setVolume = useCallback((v: number) => {
     const clamped = Math.max(0, Math.min(1, v));
     setVolumeState(clamped);
     try { player.volume = clamped; } catch {}
-  }
+  }, [player]);
 
-  function setPlaybackRate(rate: number) {
+  const setPlaybackRate = useCallback((rate: number) => {
     setPlaybackRateState(rate);
     try { player.playbackRate = rate; } catch {}
-  }
+  }, [player]);
 
-  function skipForward(seconds = 10) { seekTo(currentTime + seconds); }
-  function skipBackward(seconds = 10) { seekTo(currentTime - seconds); }
+  const skipForward = useCallback((seconds = 10) => { seekTo(currentTime + seconds); }, [seekTo, currentTime]);
+  const skipBackward = useCallback((seconds = 10) => { seekTo(currentTime - seconds); }, [seekTo, currentTime]);
 
-  function nextTrack() {
+  const nextTrack = useCallback(() => {
     const q = queueRef.current;
     const qi = queueIndexRef.current;
     if (q.length === 0) return;
@@ -340,9 +340,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     setCurrentVideo(next);
     try { player.replace({ uri: next.uri }); player.play(); } catch {}
     addHistoryEntry(next);
-  }
+  }, [player, addHistoryEntry]);
 
-  function prevTrack() {
+  const prevTrack = useCallback(() => {
     if (currentTime > 3) { seekTo(0); return; }
     const q = queueRef.current;
     const qi = queueIndexRef.current;
@@ -354,110 +354,149 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     setCurrentVideo(prev);
     try { player.replace({ uri: prev.uri }); player.play(); } catch {}
     addHistoryEntry(prev);
-  }
+  }, [player, currentTime, seekTo, addHistoryEntry]);
 
-  function toggleRepeat() {
-    const modes: Array<'off' | 'one' | 'all'> = ['off', 'one', 'all'];
-    const current = modes.indexOf(settings.repeatMode);
-    updateSettings({ repeatMode: modes[(current + 1) % modes.length] });
-  }
-
-  function toggleShuffle() {
-    updateSettings({ shuffle: !settings.shuffle });
-  }
-
-  function loadSubtitles(entries: SubtitleEntry[]) {
-    setSubtitles(entries);
-    setCurrentSubtitle(null);
-    setSubtitleDelayState(0);
-  }
-
-  function setSubtitleDelay(delay: number) {
-    setSubtitleDelayState(delay);
-  }
-
-  function addToLibrary(video: VideoItem) {
-    setLibrary((prev) => {
-      if (prev.find((v) => v.id === video.id)) return prev;
-      const updated = [video, ...prev];
-      AsyncStorage.setItem(STORAGE_KEYS.LIBRARY, JSON.stringify(updated)).catch(() => {});
-      return updated;
-    });
-  }
-
-  function removeFromLibrary(id: string) {
-    setLibrary((prev) => {
-      const updated = prev.filter((v) => v.id !== id);
-      AsyncStorage.setItem(STORAGE_KEYS.LIBRARY, JSON.stringify(updated)).catch(() => {});
-      return updated;
-    });
-  }
-
-  function toggleFavorite(id: string) {
-    setFavorites((prev) => {
-      const updated = prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id];
-      AsyncStorage.setItem(STORAGE_KEYS.FAVORITES, JSON.stringify(updated)).catch(() => {});
-      return updated;
-    });
-  }
-
-  function updateSettings(s: Partial<PlayerSettings>) {
+  const updateSettings = useCallback((s: Partial<PlayerSettings>) => {
     setSettings((prev) => {
       const updated = { ...prev, ...s };
       settingsRef.current = updated;
       AsyncStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(updated)).catch(() => {});
       return updated;
     });
-  }
+  }, []);
 
-  function clearHistory() {
+  const toggleRepeat = useCallback(() => {
+    const modes: Array<'off' | 'one' | 'all'> = ['off', 'one', 'all'];
+    const current = modes.indexOf(settings.repeatMode);
+    updateSettings({ repeatMode: modes[(current + 1) % modes.length] });
+  }, [settings.repeatMode, updateSettings]);
+
+  const toggleShuffle = useCallback(() => {
+    updateSettings({ shuffle: !settings.shuffle });
+  }, [settings.shuffle, updateSettings]);
+
+  const loadSubtitles = useCallback((entries: SubtitleEntry[]) => {
+    setSubtitles(entries);
+    setCurrentSubtitle(null);
+    setSubtitleDelayState(0);
+  }, []);
+
+  const setSubtitleDelay = useCallback((delay: number) => {
+    setSubtitleDelayState(delay);
+  }, []);
+
+  const addToLibrary = useCallback((video: VideoItem) => {
+    setLibrary((prev) => {
+      if (prev.find((v) => v.id === video.id)) return prev;
+      const updated = [video, ...prev];
+      AsyncStorage.setItem(STORAGE_KEYS.LIBRARY, JSON.stringify(updated)).catch(() => {});
+      return updated;
+    });
+  }, []);
+
+  const removeFromLibrary = useCallback((id: string) => {
+    setLibrary((prev) => {
+      const updated = prev.filter((v) => v.id !== id);
+      AsyncStorage.setItem(STORAGE_KEYS.LIBRARY, JSON.stringify(updated)).catch(() => {});
+      return updated;
+    });
+  }, []);
+
+  const toggleFavorite = useCallback((id: string) => {
+    setFavorites((prev) => {
+      const updated = prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id];
+      AsyncStorage.setItem(STORAGE_KEYS.FAVORITES, JSON.stringify(updated)).catch(() => {});
+      return updated;
+    });
+  }, []);
+
+  const clearHistory = useCallback(() => {
     setHistory([]);
     AsyncStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify([])).catch(() => {});
-  }
+  }, []);
+
+  const contextValue = useMemo(() => ({
+    player,
+    currentVideo,
+    queue,
+    queueIndex,
+    isPlaying,
+    currentTime,
+    duration,
+    volume,
+    playbackRate,
+    isLoading,
+    subtitles,
+    currentSubtitle,
+    subtitleDelay,
+    library,
+    history,
+    favorites,
+    settings,
+    showMiniPlayer,
+    loadVideo,
+    togglePlayPause,
+    seekTo,
+    setVolume,
+    setPlaybackRate,
+    skipForward,
+    skipBackward,
+    nextTrack,
+    prevTrack,
+    toggleRepeat,
+    toggleShuffle,
+    loadSubtitles,
+    setSubtitleDelay,
+    addToLibrary,
+    removeFromLibrary,
+    toggleFavorite,
+    updateSettings,
+    clearHistory,
+    setShowMiniPlayer,
+    getSavedPosition,
+  }), [
+    player,
+    currentVideo,
+    queue,
+    queueIndex,
+    isPlaying,
+    currentTime,
+    duration,
+    volume,
+    playbackRate,
+    isLoading,
+    subtitles,
+    currentSubtitle,
+    subtitleDelay,
+    library,
+    history,
+    favorites,
+    settings,
+    showMiniPlayer,
+    loadVideo,
+    togglePlayPause,
+    seekTo,
+    setVolume,
+    setPlaybackRate,
+    skipForward,
+    skipBackward,
+    nextTrack,
+    prevTrack,
+    toggleRepeat,
+    toggleShuffle,
+    loadSubtitles,
+    setSubtitleDelay,
+    addToLibrary,
+    removeFromLibrary,
+    toggleFavorite,
+    updateSettings,
+    clearHistory,
+    setShowMiniPlayer,
+    getSavedPosition,
+  ]);
 
   return (
-    <PlayerContext.Provider
-      value={{
-        player,
-        currentVideo,
-        queue,
-        queueIndex,
-        isPlaying,
-        currentTime,
-        duration,
-        volume,
-        playbackRate,
-        isLoading,
-        subtitles,
-        currentSubtitle,
-        subtitleDelay,
-        library,
-        history,
-        favorites,
-        settings,
-        showMiniPlayer,
-        loadVideo,
-        togglePlayPause,
-        seekTo,
-        setVolume,
-        setPlaybackRate,
-        skipForward,
-        skipBackward,
-        nextTrack,
-        prevTrack,
-        toggleRepeat,
-        toggleShuffle,
-        loadSubtitles,
-        setSubtitleDelay,
-        addToLibrary,
-        removeFromLibrary,
-        toggleFavorite,
-        updateSettings,
-        clearHistory,
-        setShowMiniPlayer,
-        getSavedPosition,
-      }}
-    >
+    <PlayerContext.Provider value={contextValue}>
       {children}
     </PlayerContext.Provider>
   );
