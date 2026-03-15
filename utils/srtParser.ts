@@ -43,20 +43,48 @@ export function parseSRT(content: string): SubtitleEntry[] {
     entries.push({ id, start, end, text });
   }
 
-  return entries;
+  // Ensure entries are sorted by start time for binary search
+  return entries.sort((a, b) => a.start - b.start);
 }
 
+/**
+ * Gets the subtitle entry for the given time.
+ * Optimized with O(1) fast-path and O(log n) binary search.
+ */
 export function getCurrentSubtitle(
   entries: SubtitleEntry[],
   currentTime: number,
-  delay: number = 0
+  delay: number = 0,
+  lastFound: SubtitleEntry | null = null
 ): SubtitleEntry | null {
+  if (entries.length === 0) return null;
+
   const adjustedTime = currentTime - delay;
-  for (const entry of entries) {
+
+  // ⚡ Fast-path: Check if we're still in the same subtitle (O(1))
+  if (lastFound && adjustedTime >= lastFound.start && adjustedTime <= lastFound.end) {
+    return lastFound;
+  }
+
+  // ⚡ Binary search (O(log n))
+  let low = 0;
+  let high = entries.length - 1;
+
+  while (low <= high) {
+    const mid = (low + high) >>> 1;
+    const entry = entries[mid];
+
     if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
       return entry;
     }
+
+    if (adjustedTime < entry.start) {
+      high = mid - 1;
+    } else {
+      low = mid + 1;
+    }
   }
+
   return null;
 }
 

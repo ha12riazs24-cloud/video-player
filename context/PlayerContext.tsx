@@ -176,8 +176,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       const ct = payload?.currentTime ?? 0;
       setCurrentTime(ct);
       if (subtitlesRef.current.length > 0) {
-        const sub = getCurrentSubtitle(subtitlesRef.current, ct, subtitleDelayRef.current);
-        setCurrentSubtitle(sub);
+        // Optimized subtitle lookup using the last found subtitle as a fast-path
+        setCurrentSubtitle((prev) =>
+          getCurrentSubtitle(subtitlesRef.current, ct, subtitleDelayRef.current, prev)
+        );
       }
       if (currentVideoRef.current && ct > 0) {
         savedPositionsRef.current[currentVideoRef.current.id] = ct;
