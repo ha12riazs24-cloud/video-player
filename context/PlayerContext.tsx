@@ -123,6 +123,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const currentVideoRef = useRef<VideoItem | null>(null);
   const subtitlesRef = useRef<SubtitleEntry[]>([]);
   const subtitleDelayRef = useRef(0);
+  const lastSubtitleIndexRef = useRef<number>(-1);
 
   const player = useVideoPlayer(null as any, (p) => {
     p.loop = false;
@@ -176,8 +177,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       const ct = payload?.currentTime ?? 0;
       setCurrentTime(ct);
       if (subtitlesRef.current.length > 0) {
-        const sub = getCurrentSubtitle(subtitlesRef.current, ct, subtitleDelayRef.current);
-        setCurrentSubtitle(sub);
+        const result = getCurrentSubtitle(
+          subtitlesRef.current,
+          ct,
+          subtitleDelayRef.current,
+          lastSubtitleIndexRef.current
+        );
+        setCurrentSubtitle(result?.entry ?? null);
+        lastSubtitleIndexRef.current = result?.index ?? -1;
       }
       if (currentVideoRef.current && ct > 0) {
         savedPositionsRef.current[currentVideoRef.current.id] = ct;
@@ -275,6 +282,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     setQueueIndex(newIdx);
     setSubtitles([]);
     setCurrentSubtitle(null);
+    lastSubtitleIndexRef.current = -1;
     setSubtitleDelayState(0);
     setShowMiniPlayer(true);
 
@@ -369,6 +377,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   function loadSubtitles(entries: SubtitleEntry[]) {
     setSubtitles(entries);
     setCurrentSubtitle(null);
+    lastSubtitleIndexRef.current = -1;
     setSubtitleDelayState(0);
   }
 
