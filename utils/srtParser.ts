@@ -46,18 +46,53 @@ export function parseSRT(content: string): SubtitleEntry[] {
   return entries;
 }
 
+/**
+ * Finds the current subtitle entry using binary search with an O(1) fast-path for sequential playback.
+ * Optimized for high-frequency updates during video playback.
+ */
 export function getCurrentSubtitle(
   entries: SubtitleEntry[],
   currentTime: number,
-  delay: number = 0
-): SubtitleEntry | null {
+  delay: number = 0,
+  lastIndex: number = -1
+): { entry: SubtitleEntry | null; index: number } {
   const adjustedTime = currentTime - delay;
-  for (const entry of entries) {
-    if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
-      return entry;
+
+  // O(1) Fast path: check if last known index is still valid (most likely case during playback)
+  if (lastIndex >= 0 && lastIndex < entries.length) {
+    const lastEntry = entries[lastIndex];
+    if (adjustedTime >= lastEntry.start && adjustedTime <= lastEntry.end) {
+      return { entry: lastEntry, index: lastIndex };
+    }
+
+    // Check next entry (common transition)
+    const nextIndex = lastIndex + 1;
+    if (nextIndex < entries.length) {
+      const nextEntry = entries[nextIndex];
+      if (adjustedTime >= nextEntry.start && adjustedTime <= nextEntry.end) {
+        return { entry: nextEntry, index: nextIndex };
+      }
     }
   }
-  return null;
+
+  // O(log n) Binary search: fallback for jumps/seeks
+  let low = 0;
+  let high = entries.length - 1;
+
+  while (low <= high) {
+    const mid = (low + high) >>> 1;
+    const entry = entries[mid];
+
+    if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
+      return { entry, index: mid };
+    } else if (adjustedTime < entry.start) {
+      high = mid - 1;
+    } else {
+      low = mid + 1;
+    }
+  }
+
+  return { entry: null, index: -1 };
 }
 
 export function formatTime(seconds: number): string {

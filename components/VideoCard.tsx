@@ -49,7 +49,7 @@ function getExtColor(ext: string): string {
   return map[ext] || '#6B7280';
 }
 
-export function VideoCard({
+export const VideoCard = React.memo(function VideoCard({
   video,
   isPlaying,
   isFavorite,
@@ -145,7 +145,19 @@ export function VideoCard({
       </View>
     </TouchableOpacity>
   );
-}
+}, (prev, next) => {
+  // Only re-render if essential props change to avoid re-renders during PlayerContext currentTime updates
+  return (
+    prev.isPlaying === next.isPlaying &&
+    prev.isFavorite === next.isFavorite &&
+    prev.savedPosition === next.savedPosition &&
+    prev.video.id === next.video.id &&
+    prev.video.name === next.video.name &&
+    prev.onPress === next.onPress &&
+    prev.onFavorite === next.onFavorite &&
+    prev.onDelete === next.onDelete
+  );
+});
 
 const styles = StyleSheet.create({
   card: {
