@@ -1,0 +1,3 @@
+## 2025-03-18 - Optimized subtitle lookup and component re-rendering
+**Learning:** High-frequency state updates (like `currentTime` in a video player) can cause severe performance degradation in lists if components consuming the context aren't properly memoized. Additionally, linear searches in frequently called functions (like subtitle lookup on every time update) become a bottleneck as data size (number of subtitles) grows.
+**Action:** Use `React.memo` with custom comparison functions for list items that receive frequent updates from a shared context. Implement $O(1)$ fast-paths and $O(\log n)$ fallback algorithms for time-based data lookups.
