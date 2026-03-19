@@ -46,18 +46,66 @@ export function parseSRT(content: string): SubtitleEntry[] {
   return entries;
 }
 
+/**
+ * Optimizes subtitle lookup by using binary search (O(log n))
+ * and an O(1) fast-path check for sequential playback.
+ * Returns both the subtitle entry and its index.
+ */
+export function getCurrentSubtitleAndIndex(
+  entries: SubtitleEntry[],
+  currentTime: number,
+  delay: number = 0,
+  lastIndex: number = -1
+): { entry: SubtitleEntry | null; index: number } {
+  const adjustedTime = currentTime - delay;
+
+  // 1. Fast path: sequential check (O(1))
+  // Most frequent case: playback is moving forward and stays on the same or next subtitle
+  if (lastIndex >= 0 && lastIndex < entries.length) {
+    const last = entries[lastIndex];
+    if (adjustedTime >= last.start && adjustedTime <= last.end) {
+      return { entry: last, index: lastIndex };
+    }
+    // Check if it's the next one
+    if (lastIndex + 1 < entries.length) {
+      const next = entries[lastIndex + 1];
+      if (adjustedTime >= next.start && adjustedTime <= next.end) {
+        return { entry: next, index: lastIndex + 1 };
+      }
+    }
+  }
+
+  // 2. Optimized path: Binary search (O(log n))
+  let low = 0;
+  let high = entries.length - 1;
+
+  while (low <= high) {
+    const mid = (low + high) >>> 1;
+    const entry = entries[mid];
+
+    if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
+      return { entry, index: mid };
+    }
+
+    if (adjustedTime < entry.start) {
+      high = mid - 1;
+    } else {
+      low = mid + 1;
+    }
+  }
+
+  return { entry: null, index: -1 };
+}
+
+/**
+ * Backward-compatible version of getCurrentSubtitle.
+ */
 export function getCurrentSubtitle(
   entries: SubtitleEntry[],
   currentTime: number,
   delay: number = 0
 ): SubtitleEntry | null {
-  const adjustedTime = currentTime - delay;
-  for (const entry of entries) {
-    if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
-      return entry;
-    }
-  }
-  return null;
+  return getCurrentSubtitleAndIndex(entries, currentTime, delay).entry;
 }
 
 export function formatTime(seconds: number): string {
