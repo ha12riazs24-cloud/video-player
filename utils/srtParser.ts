@@ -43,7 +43,61 @@ export function parseSRT(content: string): SubtitleEntry[] {
     entries.push({ id, start, end, text });
   }
 
-  return entries;
+  // Ensure entries are sorted by start time for binary search optimization
+  return entries.sort((a, b) => a.start - b.start);
+}
+
+/**
+ * Optimized subtitle lookup using binary search and an index hint for sequential playback.
+ * Returns both the found entry and its index.
+ */
+export function getCurrentSubtitleAndIndex(
+  entries: SubtitleEntry[],
+  currentTime: number,
+  delay: number = 0,
+  lastIndex: number = -1
+): { entry: SubtitleEntry | null; index: number } {
+  if (entries.length === 0) return { entry: null, index: -1 };
+
+  const adjustedTime = currentTime - delay;
+
+  // Fast-path: Check if the current time is still within the same subtitle or the next one
+  // This is O(1) for sequential playback, which is the most common case.
+  if (lastIndex >= 0 && lastIndex < entries.length) {
+    const entry = entries[lastIndex];
+    if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
+      return { entry, index: lastIndex };
+    }
+
+    // Check next entry (common during normal playback)
+    if (lastIndex + 1 < entries.length) {
+      const nextEntry = entries[lastIndex + 1];
+      if (adjustedTime >= nextEntry.start && adjustedTime <= nextEntry.end) {
+        return { entry: nextEntry, index: lastIndex + 1 };
+      }
+    }
+  }
+
+  // Fallback: Binary search for the subtitle (O(log n))
+  let low = 0;
+  let high = entries.length - 1;
+
+  while (low <= high) {
+    const mid = (low + high) >>> 1;
+    const entry = entries[mid];
+
+    if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
+      return { entry, index: mid };
+    }
+
+    if (adjustedTime < entry.start) {
+      high = mid - 1;
+    } else {
+      low = mid + 1;
+    }
+  }
+
+  return { entry: null, index: -1 };
 }
 
 export function getCurrentSubtitle(
@@ -51,13 +105,7 @@ export function getCurrentSubtitle(
   currentTime: number,
   delay: number = 0
 ): SubtitleEntry | null {
-  const adjustedTime = currentTime - delay;
-  for (const entry of entries) {
-    if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
-      return entry;
-    }
-  }
-  return null;
+  return getCurrentSubtitleAndIndex(entries, currentTime, delay).entry;
 }
 
 export function formatTime(seconds: number): string {
