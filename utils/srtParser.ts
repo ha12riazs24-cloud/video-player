@@ -46,18 +46,56 @@ export function parseSRT(content: string): SubtitleEntry[] {
   return entries;
 }
 
+export function getCurrentSubtitleAndIndex(
+  entries: SubtitleEntry[],
+  currentTime: number,
+  delay: number = 0,
+  lastIndex: number = -1
+): { entry: SubtitleEntry | null; index: number } {
+  const adjustedTime = currentTime - delay;
+
+  // O(1) Sequential Playback Fast-path
+  if (lastIndex >= 0 && lastIndex < entries.length) {
+    const entry = entries[lastIndex];
+    if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
+      return { entry, index: lastIndex };
+    }
+    // Check next entry for sequential forward motion
+    const nextIdx = lastIndex + 1;
+    if (nextIdx < entries.length) {
+      const nextEntry = entries[nextIdx];
+      if (adjustedTime >= nextEntry.start && adjustedTime <= nextEntry.end) {
+        return { entry: nextEntry, index: nextIdx };
+      }
+    }
+  }
+
+  // O(log n) Binary Search
+  let low = 0;
+  let high = entries.length - 1;
+
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2);
+    const entry = entries[mid];
+
+    if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
+      return { entry, index: mid };
+    } else if (adjustedTime < entry.start) {
+      high = mid - 1;
+    } else {
+      low = mid + 1;
+    }
+  }
+
+  return { entry: null, index: -1 };
+}
+
 export function getCurrentSubtitle(
   entries: SubtitleEntry[],
   currentTime: number,
   delay: number = 0
 ): SubtitleEntry | null {
-  const adjustedTime = currentTime - delay;
-  for (const entry of entries) {
-    if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
-      return entry;
-    }
-  }
-  return null;
+  return getCurrentSubtitleAndIndex(entries, currentTime, delay).entry;
 }
 
 export function formatTime(seconds: number): string {
