@@ -7,7 +7,7 @@ import React, {
 } from 'react';
 import { useVideoPlayer, VideoPlayer } from 'expo-video';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { SubtitleEntry, getCurrentSubtitle, generateId } from '@/utils/srtParser';
+import { SubtitleEntry, getCurrentSubtitle, findSubtitleIndex, generateId } from '@/utils/srtParser';
 
 export interface VideoItem {
   id: string;
@@ -117,6 +117,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<PlayerSettings>(DEFAULT_SETTINGS);
   const [showMiniPlayer, setShowMiniPlayer] = useState(false);
   const savedPositionsRef = useRef<Record<string, number>>({});
+  const lastSubtitleIndexRef = useRef<number>(-1);
   const queueRef = useRef<VideoItem[]>([]);
   const queueIndexRef = useRef(0);
   const settingsRef = useRef<PlayerSettings>(DEFAULT_SETTINGS);
@@ -176,8 +177,15 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       const ct = payload?.currentTime ?? 0;
       setCurrentTime(ct);
       if (subtitlesRef.current.length > 0) {
-        const sub = getCurrentSubtitle(subtitlesRef.current, ct, subtitleDelayRef.current);
-        setCurrentSubtitle(sub);
+        // Optimized O(1) subtitle lookup for sequential playback
+        const index = findSubtitleIndex(
+          subtitlesRef.current,
+          ct,
+          subtitleDelayRef.current,
+          lastSubtitleIndexRef.current
+        );
+        lastSubtitleIndexRef.current = index;
+        setCurrentSubtitle(index !== -1 ? subtitlesRef.current[index] : null);
       }
       if (currentVideoRef.current && ct > 0) {
         savedPositionsRef.current[currentVideoRef.current.id] = ct;
@@ -275,6 +283,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     setQueueIndex(newIdx);
     setSubtitles([]);
     setCurrentSubtitle(null);
+    lastSubtitleIndexRef.current = -1;
     setSubtitleDelayState(0);
     setShowMiniPlayer(true);
 
@@ -369,6 +378,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   function loadSubtitles(entries: SubtitleEntry[]) {
     setSubtitles(entries);
     setCurrentSubtitle(null);
+    lastSubtitleIndexRef.current = -1;
     setSubtitleDelayState(0);
   }
 
