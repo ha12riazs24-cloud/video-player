@@ -43,7 +43,58 @@ export function parseSRT(content: string): SubtitleEntry[] {
     entries.push({ id, start, end, text });
   }
 
-  return entries;
+  // Ensure entries are sorted by start time for binary search
+  return entries.sort((a, b) => a.start - b.start);
+}
+
+/**
+ * Optimized subtitle lookup using binary search (O(log n))
+ * Supports an index hint for O(1) sequential lookup during playback
+ */
+export function findSubtitleIndex(
+  entries: SubtitleEntry[],
+  currentTime: number,
+  delay: number = 0,
+  lastIndex: number = -1
+): number {
+  if (entries.length === 0) return -1;
+  const time = currentTime - delay;
+
+  // 1. O(1) Sequential Path: Check next entry (typical for normal playback)
+  const nextIdx = lastIndex + 1;
+  if (nextIdx >= 0 && nextIdx < entries.length) {
+    const entry = entries[nextIdx];
+    if (time >= entry.start && time <= entry.end) {
+      return nextIdx;
+    }
+  }
+
+  // 2. O(1) Sequential Path: Check current entry (typical if update frequency is high)
+  if (lastIndex >= 0 && lastIndex < entries.length) {
+    const entry = entries[lastIndex];
+    if (time >= entry.start && time <= entry.end) {
+      return lastIndex;
+    }
+  }
+
+  // 3. O(log n) Binary Search: For seeks or non-sequential playback
+  let low = 0;
+  let high = entries.length - 1;
+
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2);
+    const entry = entries[mid];
+
+    if (time >= entry.start && time <= entry.end) {
+      return mid;
+    } else if (time < entry.start) {
+      high = mid - 1;
+    } else {
+      low = mid + 1;
+    }
+  }
+
+  return -1;
 }
 
 export function getCurrentSubtitle(
@@ -51,13 +102,8 @@ export function getCurrentSubtitle(
   currentTime: number,
   delay: number = 0
 ): SubtitleEntry | null {
-  const adjustedTime = currentTime - delay;
-  for (const entry of entries) {
-    if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
-      return entry;
-    }
-  }
-  return null;
+  const idx = findSubtitleIndex(entries, currentTime, delay);
+  return idx !== -1 ? entries[idx] : null;
 }
 
 export function formatTime(seconds: number): string {
