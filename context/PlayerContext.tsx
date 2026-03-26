@@ -123,6 +123,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const currentVideoRef = useRef<VideoItem | null>(null);
   const subtitlesRef = useRef<SubtitleEntry[]>([]);
   const subtitleDelayRef = useRef(0);
+  const lastSubtitleIndexRef = useRef<number>(-1);
 
   const player = useVideoPlayer(null as any, (p) => {
     p.loop = false;
@@ -176,8 +177,36 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       const ct = payload?.currentTime ?? 0;
       setCurrentTime(ct);
       if (subtitlesRef.current.length > 0) {
-        const sub = getCurrentSubtitle(subtitlesRef.current, ct, subtitleDelayRef.current);
-        setCurrentSubtitle(sub);
+        const subs = subtitlesRef.current;
+        const delay = subtitleDelayRef.current;
+        const adj = ct - delay;
+
+        // O(1) Fast-path for sequential playback
+        let foundSub: SubtitleEntry | null = null;
+        const lastIdx = lastSubtitleIndexRef.current;
+
+        if (lastIdx >= 0 && lastIdx < subs.length) {
+          const s = subs[lastIdx];
+          if (adj >= s.start && adj <= s.end) {
+            foundSub = s;
+          } else if (lastIdx + 1 < subs.length) {
+            const next = subs[lastIdx + 1];
+            if (adj >= next.start && adj <= next.end) {
+              foundSub = next;
+              lastSubtitleIndexRef.current = lastIdx + 1;
+            }
+          }
+        }
+
+        // Fallback to O(log n) binary search if fast-path fails (e.g. seeking)
+        if (!foundSub) {
+          foundSub = getCurrentSubtitle(subs, ct, delay);
+          if (foundSub) {
+            lastSubtitleIndexRef.current = subs.findIndex(s => s.id === foundSub!.id);
+          }
+        }
+
+        setCurrentSubtitle(foundSub);
       }
       if (currentVideoRef.current && ct > 0) {
         savedPositionsRef.current[currentVideoRef.current.id] = ct;
@@ -276,6 +305,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     setSubtitles([]);
     setCurrentSubtitle(null);
     setSubtitleDelayState(0);
+    lastSubtitleIndexRef.current = -1;
     setShowMiniPlayer(true);
 
     try {
@@ -370,6 +400,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     setSubtitles(entries);
     setCurrentSubtitle(null);
     setSubtitleDelayState(0);
+    lastSubtitleIndexRef.current = -1;
   }
 
   function setSubtitleDelay(delay: number) {
