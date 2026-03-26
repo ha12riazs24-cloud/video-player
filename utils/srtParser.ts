@@ -46,17 +46,35 @@ export function parseSRT(content: string): SubtitleEntry[] {
   return entries;
 }
 
+/**
+ * Finds the subtitle entry for the current playback time using binary search.
+ * O(log n) time complexity, where n is the number of subtitle entries.
+ * Assumes entries are sorted by start time (which is the case for parsed SRT).
+ */
 export function getCurrentSubtitle(
   entries: SubtitleEntry[],
   currentTime: number,
   delay: number = 0
 ): SubtitleEntry | null {
+  if (!entries.length) return null;
   const adjustedTime = currentTime - delay;
-  for (const entry of entries) {
+
+  let low = 0;
+  let high = entries.length - 1;
+
+  while (low <= high) {
+    const mid = (low + high) >>> 1;
+    const entry = entries[mid];
+
     if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
       return entry;
+    } else if (adjustedTime < entry.start) {
+      high = mid - 1;
+    } else {
+      low = mid + 1;
     }
   }
+
   return null;
 }
 
