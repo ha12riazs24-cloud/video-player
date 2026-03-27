@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -52,7 +52,7 @@ export default function LibraryScreen() {
   const topPad = Platform.OS === 'web' ? 67 : insets.top;
   const bottomPad = Platform.OS === 'web' ? 34 + 90 : insets.bottom + 90;
 
-  async function handleAddFromDevice() {
+  const handleAddFromDevice = useCallback(async () => {
     setShowAddMenu(false);
     try {
       setIsAdding(true);
@@ -79,9 +79,9 @@ export default function LibraryScreen() {
     } finally {
       setIsAdding(false);
     }
-  }
+  }, [addToLibrary]);
 
-  function handleAddUrl() {
+  const handleAddUrl = useCallback(() => {
     const trimmed = urlInput.trim();
     if (!trimmed) return;
     if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://') && !trimmed.startsWith('rtmp://')) {
@@ -99,18 +99,9 @@ export default function LibraryScreen() {
     setUrlInput('');
     setShowUrlInput(false);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  }
+  }, [urlInput, addToLibrary]);
 
-  function handlePlayVideo(video: VideoItem) {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const sorted = getSortedLibrary();
-    const idx = sorted.findIndex((v) => v.id === video.id);
-    loadVideo(video, sorted, idx >= 0 ? idx : 0);
-    setShowMiniPlayer(false);
-    router.push('/player');
-  }
-
-  function getSortedLibrary(): VideoItem[] {
+  const sortedLibrary = useMemo(() => {
     const sorted = [...library];
     switch (sortMode) {
       case 'name': sorted.sort((a, b) => a.name.localeCompare(b.name)); break;
@@ -118,13 +109,29 @@ export default function LibraryScreen() {
       case 'size': sorted.sort((a, b) => (b.size ?? 0) - (a.size ?? 0)); break;
     }
     return sorted;
-  }
+  }, [library, sortMode]);
+
+  const handlePlayVideo = useCallback((video: VideoItem) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const idx = sortedLibrary.findIndex((v) => v.id === video.id);
+    loadVideo(video, sortedLibrary, idx >= 0 ? idx : 0);
+    setShowMiniPlayer(false);
+    router.push('/player');
+  }, [sortedLibrary, loadVideo, setShowMiniPlayer]);
+
+  const handleFavorite = useCallback((id: string) => {
+    toggleFavorite(id);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  }, [toggleFavorite]);
+
+  const handleDelete = useCallback((id: string) => {
+    removeFromLibrary(id);
+  }, [removeFromLibrary]);
 
   const filteredContent = useMemo(() => {
     const q = searchQuery.toLowerCase();
     if (activeTab === 'all') {
-      const sorted = getSortedLibrary();
-      return q ? sorted.filter((v) => v.name.toLowerCase().includes(q)) : sorted;
+      return q ? sortedLibrary.filter((v) => v.name.toLowerCase().includes(q)) : sortedLibrary;
     }
     if (activeTab === 'recent') {
       const items = history.map((h) => h.video);
@@ -135,7 +142,7 @@ export default function LibraryScreen() {
       return q ? fav.filter((v) => v.name.toLowerCase().includes(q)) : fav;
     }
     return [];
-  }, [activeTab, library, history, favorites, searchQuery, sortMode]);
+  }, [activeTab, library, history, favorites, searchQuery, sortedLibrary]);
 
   function renderEmpty() {
     const configs = {
@@ -272,8 +279,8 @@ export default function LibraryScreen() {
             isFavorite={favorites.includes(item.id)}
             savedPosition={getSavedPosition(item.id)}
             onPress={() => handlePlayVideo(item)}
-            onFavorite={() => { toggleFavorite(item.id); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
-            onDelete={activeTab !== 'recent' ? () => removeFromLibrary(item.id) : undefined}
+            onFavorite={() => handleFavorite(item.id)}
+            onDelete={activeTab !== 'recent' ? () => handleDelete(item.id) : undefined}
           />
         )}
         contentContainerStyle={[

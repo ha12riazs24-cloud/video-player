@@ -1,0 +1,3 @@
+## 2025-05-22 - Global Context Re-render Cascade
+**Learning:** In applications using a global `PlayerContext` for high-frequency video updates (e.g., `currentTime`), components consuming that context but not directly using the high-frequency state (like `LibraryScreen`) will re-render on every video time update. If these components render long lists of complex items (like `VideoCard`), the performance degradation is significant.
+**Action:** Always wrap list items in `React.memo` and ensure the parent list only passes necessary props to avoid re-renders. Use `useMemo` for derived data in components that consume high-frequency contexts.
