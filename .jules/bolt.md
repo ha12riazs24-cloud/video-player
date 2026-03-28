@@ -1,0 +1,3 @@
+## 2024-05-24 - [Subtitle Lookup Optimization]
+**Learning:** High-frequency events like `timeUpdate` in video players (firing multiple times per second) should prioritize O(1) or O(log n) lookups. Linear search on large subtitle sets (e.g., 5,000+ entries) can become a CPU bottleneck, especially on mobile devices.
+**Action:** Use binary search as a baseline for sorted list lookups and implement an O(1) fast-path using an index hint for sequential access patterns, which account for the vast majority of lookups during playback. Always ensure the index hint is reset when the underlying data set changes.
