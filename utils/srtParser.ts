@@ -43,21 +43,60 @@ export function parseSRT(content: string): SubtitleEntry[] {
     entries.push({ id, start, end, text });
   }
 
-  return entries;
+  // Ensure entries are sorted by start time for binary search
+  return entries.sort((a, b) => a.start - b.start);
 }
 
+/**
+ * Returns the current subtitle entry based on the provided time.
+ * Optimized with binary search and an optional index hint for O(1) sequential lookups.
+ */
 export function getCurrentSubtitle(
   entries: SubtitleEntry[],
   currentTime: number,
-  delay: number = 0
-): SubtitleEntry | null {
+  delay: number = 0,
+  lastIndex: number = -1
+): { entry: SubtitleEntry | null; index: number } {
+  if (entries.length === 0) return { entry: null, index: -1 };
+
   const adjustedTime = currentTime - delay;
-  for (const entry of entries) {
-    if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
-      return entry;
+
+  // Fast-path: check if the last index or the next one is still valid (O(1) during playback)
+  if (lastIndex >= 0 && lastIndex < entries.length) {
+    const lastEntry = entries[lastIndex];
+    if (adjustedTime >= lastEntry.start && adjustedTime <= lastEntry.end) {
+      return { entry: lastEntry, index: lastIndex };
+    }
+
+    const nextIndex = lastIndex + 1;
+    if (nextIndex < entries.length) {
+      const nextEntry = entries[nextIndex];
+      if (adjustedTime >= nextEntry.start && adjustedTime <= nextEntry.end) {
+        return { entry: nextEntry, index: nextIndex };
+      }
     }
   }
-  return null;
+
+  // Fallback: binary search (O(log n) during seek or random access)
+  let low = 0;
+  let high = entries.length - 1;
+
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2);
+    const entry = entries[mid];
+
+    if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
+      return { entry, index: mid };
+    }
+
+    if (adjustedTime < entry.start) {
+      high = mid - 1;
+    } else {
+      low = mid + 1;
+    }
+  }
+
+  return { entry: null, index: -1 };
 }
 
 export function formatTime(seconds: number): string {
