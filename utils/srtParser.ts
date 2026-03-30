@@ -43,21 +43,54 @@ export function parseSRT(content: string): SubtitleEntry[] {
     entries.push({ id, start, end, text });
   }
 
-  return entries;
+  // Ensure entries are sorted by start time for binary search
+  return entries.sort((a, b) => a.start - b.start);
 }
 
 export function getCurrentSubtitle(
   entries: SubtitleEntry[],
   currentTime: number,
-  delay: number = 0
-): SubtitleEntry | null {
+  delay: number = 0,
+  hintIndex: number = -1
+): { entry: SubtitleEntry | null; index: number } {
   const adjustedTime = currentTime - delay;
-  for (const entry of entries) {
+  const count = entries.length;
+
+  if (count === 0) return { entry: null, index: -1 };
+
+  // O(1) optimization: check hintIndex (usually the last found index)
+  if (hintIndex >= 0 && hintIndex < count) {
+    const entry = entries[hintIndex];
     if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
-      return entry;
+      return { entry, index: hintIndex };
+    }
+    // Check next entry for common sequential playback case
+    if (hintIndex + 1 < count) {
+      const nextEntry = entries[hintIndex + 1];
+      if (adjustedTime >= nextEntry.start && adjustedTime <= nextEntry.end) {
+        return { entry: nextEntry, index: hintIndex + 1 };
+      }
     }
   }
-  return null;
+
+  // O(log n) optimization: binary search
+  let low = 0;
+  let high = count - 1;
+
+  while (low <= high) {
+    const mid = (low + high) >>> 1;
+    const entry = entries[mid];
+
+    if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
+      return { entry, index: mid };
+    } else if (adjustedTime < entry.start) {
+      high = mid - 1;
+    } else {
+      low = mid + 1;
+    }
+  }
+
+  return { entry: null, index: -1 };
 }
 
 export function formatTime(seconds: number): string {
