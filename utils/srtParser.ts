@@ -21,9 +21,10 @@ export function parseSRT(content: string): SubtitleEntry[] {
 
   for (const block of blocks) {
     const lines = block.trim().split(/\r?\n/);
-    if (lines.length < 3) continue;
+    if (lines.length < 2) continue;
 
-    const id = parseInt(lines[0].trim(), 10);
+    const idStr = lines[0].trim();
+    const id = parseInt(idStr, 10);
     if (isNaN(id)) continue;
 
     const timeLine = lines[1];
@@ -38,26 +39,66 @@ export function parseSRT(content: string): SubtitleEntry[] {
     const text = lines
       .slice(2)
       .join('\n')
-      .replace(/<[^>]+>/g, '');
+      .replace(/<[^>]+>/g, '')
+      .trim();
 
     entries.push({ id, start, end, text });
   }
 
-  return entries;
+  // Ensure entries are sorted by start time for binary search
+  return entries.sort((a, b) => a.start - b.start);
 }
 
+/**
+ * Finds the current subtitle entry based on the current time.
+ * Uses binary search (O(log n)) for random access and an index hint (O(1)) for sequential playback.
+ */
 export function getCurrentSubtitle(
   entries: SubtitleEntry[],
   currentTime: number,
-  delay: number = 0
-): SubtitleEntry | null {
+  delay: number = 0,
+  indexHint: number = -1
+): { entry: SubtitleEntry | null; index: number } {
+  if (entries.length === 0) return { entry: null, index: -1 };
+
   const adjustedTime = currentTime - delay;
-  for (const entry of entries) {
-    if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
-      return entry;
+
+  // 1. O(1) Fast-path: Check the hinted index (sequential playback)
+  if (indexHint >= 0 && indexHint < entries.length) {
+    const hintEntry = entries[indexHint];
+    if (adjustedTime >= hintEntry.start && adjustedTime <= hintEntry.end) {
+      return { entry: hintEntry, index: indexHint };
+    }
+    // Check the next entry (most common case for continuous playback)
+    const nextIdx = indexHint + 1;
+    if (nextIdx < entries.length) {
+      const nextEntry = entries[nextIdx];
+      if (adjustedTime >= nextEntry.start && adjustedTime <= nextEntry.end) {
+        return { entry: nextEntry, index: nextIdx };
+      }
     }
   }
-  return null;
+
+  // 2. O(log n) Binary search: Find the entry (random access/seeking)
+  let low = 0;
+  let high = entries.length - 1;
+
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2);
+    const entry = entries[mid];
+
+    if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
+      return { entry, index: mid };
+    }
+
+    if (adjustedTime < entry.start) {
+      high = mid - 1;
+    } else {
+      low = mid + 1;
+    }
+  }
+
+  return { entry: null, index: -1 };
 }
 
 export function formatTime(seconds: number): string {
