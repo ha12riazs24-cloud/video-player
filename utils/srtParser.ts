@@ -49,15 +49,44 @@ export function parseSRT(content: string): SubtitleEntry[] {
 export function getCurrentSubtitle(
   entries: SubtitleEntry[],
   currentTime: number,
-  delay: number = 0
-): SubtitleEntry | null {
+  delay: number = 0,
+  lastIndex: number = -1
+): { entry: SubtitleEntry | null; index: number } {
   const adjustedTime = currentTime - delay;
-  for (const entry of entries) {
+
+  // Fast-path for sequential playback
+  if (lastIndex >= 0 && lastIndex < entries.length) {
+    const entry = entries[lastIndex];
     if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
-      return entry;
+      return { entry, index: lastIndex };
+    }
+    // Check next entry (very common during playback)
+    if (lastIndex + 1 < entries.length) {
+      const nextEntry = entries[lastIndex + 1];
+      if (adjustedTime >= nextEntry.start && adjustedTime <= nextEntry.end) {
+        return { entry: nextEntry, index: lastIndex + 1 };
+      }
     }
   }
-  return null;
+
+  // Binary search for random access / seeking (O(log n))
+  let low = 0;
+  let high = entries.length - 1;
+
+  while (low <= high) {
+    const mid = (low + high) >>> 1;
+    const entry = entries[mid];
+
+    if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
+      return { entry, index: mid };
+    } else if (adjustedTime < entry.start) {
+      high = mid - 1;
+    } else {
+      low = mid + 1;
+    }
+  }
+
+  return { entry: null, index: -1 };
 }
 
 export function formatTime(seconds: number): string {
