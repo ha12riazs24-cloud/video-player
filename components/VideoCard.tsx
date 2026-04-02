@@ -49,7 +49,7 @@ function getExtColor(ext: string): string {
   return map[ext] || '#6B7280';
 }
 
-export function VideoCard({
+export const VideoCard = React.memo(function VideoCard({
   video,
   isPlaying,
   isFavorite,
@@ -145,7 +145,7 @@ export function VideoCard({
       </View>
     </TouchableOpacity>
   );
-}
+});
 
 const styles = StyleSheet.create({
   card: {
