@@ -46,18 +46,34 @@ export function parseSRT(content: string): SubtitleEntry[] {
   return entries;
 }
 
+/**
+ * Finds the current subtitle for a given time using binary search.
+ * Assumes subtitle entries are sorted by start time.
+ * @returns The subtitle entry and its index in the array if found.
+ */
 export function getCurrentSubtitle(
   entries: SubtitleEntry[],
   currentTime: number,
   delay: number = 0
-): SubtitleEntry | null {
+): { entry: SubtitleEntry | null; index: number } {
   const adjustedTime = currentTime - delay;
-  for (const entry of entries) {
+  let low = 0;
+  let high = entries.length - 1;
+
+  while (low <= high) {
+    const mid = (low + high) >>> 1;
+    const entry = entries[mid];
+
     if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
-      return entry;
+      return { entry, index: mid };
+    } else if (adjustedTime < entry.start) {
+      high = mid - 1;
+    } else {
+      low = mid + 1;
     }
   }
-  return null;
+
+  return { entry: null, index: -1 };
 }
 
 export function formatTime(seconds: number): string {
