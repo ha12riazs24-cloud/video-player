@@ -43,21 +43,55 @@ export function parseSRT(content: string): SubtitleEntry[] {
     entries.push({ id, start, end, text });
   }
 
-  return entries;
+  return entries.sort((a, b) => a.start - b.start);
 }
 
 export function getCurrentSubtitle(
   entries: SubtitleEntry[],
   currentTime: number,
-  delay: number = 0
-): SubtitleEntry | null {
+  delay: number = 0,
+  lastIndex: number = -1
+): { entry: SubtitleEntry | null; index: number } {
   const adjustedTime = currentTime - delay;
-  for (const entry of entries) {
+  const n = entries.length;
+
+  if (n === 0) return { entry: null, index: -1 };
+
+  // 1. Fast-path: Check next subtitle (common during sequential playback)
+  const nextIdx = lastIndex + 1;
+  if (nextIdx >= 0 && nextIdx < n) {
+    const entry = entries[nextIdx];
     if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
-      return entry;
+      return { entry, index: nextIdx };
     }
   }
-  return null;
+
+  // 2. Fast-path: Check current subtitle (frequent calls at same or slightly later time)
+  if (lastIndex >= 0 && lastIndex < n) {
+    const entry = entries[lastIndex];
+    if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
+      return { entry, index: lastIndex };
+    }
+  }
+
+  // 3. Binary Search (for seeking or if sequential fast-path fails)
+  let low = 0;
+  let high = n - 1;
+
+  while (low <= high) {
+    const mid = (low + high) >>> 1;
+    const entry = entries[mid];
+
+    if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
+      return { entry, index: mid };
+    } else if (adjustedTime < entry.start) {
+      high = mid - 1;
+    } else {
+      low = mid + 1;
+    }
+  }
+
+  return { entry: null, index: -1 };
 }
 
 export function formatTime(seconds: number): string {
