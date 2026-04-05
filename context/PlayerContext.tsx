@@ -7,7 +7,7 @@ import React, {
 } from 'react';
 import { useVideoPlayer, VideoPlayer } from 'expo-video';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { SubtitleEntry, getCurrentSubtitle, generateId } from '@/utils/srtParser';
+import { SubtitleEntry, getCurrentSubtitleWithIndex, generateId } from '@/utils/srtParser';
 
 export interface VideoItem {
   id: string;
@@ -123,6 +123,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const currentVideoRef = useRef<VideoItem | null>(null);
   const subtitlesRef = useRef<SubtitleEntry[]>([]);
   const subtitleDelayRef = useRef(0);
+  const lastSubtitleIndexRef = useRef<number>(-1);
 
   const player = useVideoPlayer(null as any, (p) => {
     p.loop = false;
@@ -176,8 +177,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       const ct = payload?.currentTime ?? 0;
       setCurrentTime(ct);
       if (subtitlesRef.current.length > 0) {
-        const sub = getCurrentSubtitle(subtitlesRef.current, ct, subtitleDelayRef.current);
-        setCurrentSubtitle(sub);
+        const { entry, index } = getCurrentSubtitleWithIndex(
+          subtitlesRef.current,
+          ct,
+          subtitleDelayRef.current,
+          lastSubtitleIndexRef.current
+        );
+        setCurrentSubtitle(entry);
+        lastSubtitleIndexRef.current = index;
       }
       if (currentVideoRef.current && ct > 0) {
         savedPositionsRef.current[currentVideoRef.current.id] = ct;
@@ -262,6 +269,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     if (!nextVideo) return;
     setQueueIndex(nextIdx);
     setCurrentVideo(nextVideo);
+    lastSubtitleIndexRef.current = -1;
     try { player.replace({ uri: nextVideo.uri }); player.play(); } catch {}
     addHistoryEntry(nextVideo);
   }
@@ -276,6 +284,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     setSubtitles([]);
     setCurrentSubtitle(null);
     setSubtitleDelayState(0);
+    lastSubtitleIndexRef.current = -1;
     setShowMiniPlayer(true);
 
     try {
@@ -338,6 +347,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     if (!next) return;
     setQueueIndex(nextIdx);
     setCurrentVideo(next);
+    lastSubtitleIndexRef.current = -1;
     try { player.replace({ uri: next.uri }); player.play(); } catch {}
     addHistoryEntry(next);
   }
@@ -352,6 +362,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     if (!prev) return;
     setQueueIndex(prevIdx);
     setCurrentVideo(prev);
+    lastSubtitleIndexRef.current = -1;
     try { player.replace({ uri: prev.uri }); player.play(); } catch {}
     addHistoryEntry(prev);
   }
@@ -370,6 +381,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     setSubtitles(entries);
     setCurrentSubtitle(null);
     setSubtitleDelayState(0);
+    lastSubtitleIndexRef.current = -1;
   }
 
   function setSubtitleDelay(delay: number) {
