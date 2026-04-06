@@ -1,0 +1,3 @@
+## 2025-05-22 - Optimized High-Frequency Subtitle Lookup
+**Learning:** In a video player, the `timeUpdate` event can fire as often as 60 times per second. A linear search through a large array of subtitles (e.g., thousands of entries for a movie) on every update is a performance bottleneck. Combining an $O(1)$ fast-path for sequential playback with an $O(\log n)$ binary search for seeking provides massive efficiency gains.
+**Action:** Always prefer indexed or hint-based lookup algorithms for high-frequency events in media applications. Ensure state updates are guarded to prevent redundant React re-renders when the derived result hasn't changed.

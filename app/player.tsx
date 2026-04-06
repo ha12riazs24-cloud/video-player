@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { VideoView } from 'expo-video';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons, MaterialCommunityIcons, MaterialIcons, Feather } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
@@ -24,7 +24,7 @@ import Colors from '@/constants/colors';
 import { usePlayer } from '@/context/PlayerContext';
 import { SeekBar } from '@/components/SeekBar';
 import { SubtitleOverlay } from '@/components/SubtitleOverlay';
-import { parseSRT, formatTime } from '@/utils/srtParser';
+import { parseSRT } from '@/utils/srtParser';
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
 const SPEEDS = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
