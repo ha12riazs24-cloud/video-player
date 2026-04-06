@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, Platform } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { SubtitleEntry } from '@/utils/srtParser';
 import { PlayerSettings } from '@/context/PlayerContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

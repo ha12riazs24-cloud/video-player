@@ -51,13 +51,60 @@ export function getCurrentSubtitle(
   currentTime: number,
   delay: number = 0
 ): SubtitleEntry | null {
+  const { entry } = getCurrentSubtitleWithIndex(entries, currentTime, delay);
+  return entry;
+}
+
+/**
+ * Finds the current subtitle and its index using binary search.
+ * Assumes entries are sorted by start time.
+ * @performance O(log n)
+ */
+export function getCurrentSubtitleWithIndex(
+  entries: SubtitleEntry[],
+  currentTime: number,
+  delay: number = 0,
+  lastIndex: number = -1
+): { entry: SubtitleEntry | null; index: number } {
   const adjustedTime = currentTime - delay;
-  for (const entry of entries) {
-    if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
-      return entry;
+  const length = entries.length;
+
+  if (length === 0) return { entry: null, index: -1 };
+
+  // O(1) Fast path: check the last index and its immediate next (most common during playback)
+  if (lastIndex >= 0 && lastIndex < length) {
+    const lastEntry = entries[lastIndex];
+    if (adjustedTime >= lastEntry.start && adjustedTime <= lastEntry.end) {
+      return { entry: lastEntry, index: lastIndex };
+    }
+
+    // Check next entry
+    const nextIndex = lastIndex + 1;
+    if (nextIndex < length) {
+      const nextEntry = entries[nextIndex];
+      if (adjustedTime >= nextEntry.start && adjustedTime <= nextEntry.end) {
+        return { entry: nextEntry, index: nextIndex };
+      }
     }
   }
-  return null;
+
+  let low = 0;
+  let high = length - 1;
+
+  while (low <= high) {
+    const mid = (low + high) >>> 1;
+    const entry = entries[mid];
+
+    if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
+      return { entry, index: mid };
+    } else if (adjustedTime < entry.start) {
+      high = mid - 1;
+    } else {
+      low = mid + 1;
+    }
+  }
+
+  return { entry: null, index: -1 };
 }
 
 export function formatTime(seconds: number): string {
