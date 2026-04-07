@@ -46,18 +46,60 @@ export function parseSRT(content: string): SubtitleEntry[] {
   return entries;
 }
 
+/**
+ * Binary search for a subtitle entry at a specific time.
+ * Includes a fast-path for sequential access (playback).
+ */
+export function getCurrentSubtitleWithIndex(
+  entries: SubtitleEntry[],
+  currentTime: number,
+  delay: number = 0,
+  lastIndex: number = -1
+): { entry: SubtitleEntry | null; index: number } {
+  if (entries.length === 0) return { entry: null, index: -1 };
+  const adjustedTime = currentTime - delay;
+
+  // 1. O(1) Fast-path: Check sequential next entries (most common during playback)
+  if (lastIndex >= 0 && lastIndex < entries.length) {
+    const entry = entries[lastIndex];
+    if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
+      return { entry, index: lastIndex };
+    }
+    // Check next entry (typical forward playback)
+    if (lastIndex + 1 < entries.length) {
+      const nextEntry = entries[lastIndex + 1];
+      if (adjustedTime >= nextEntry.start && adjustedTime <= nextEntry.end) {
+        return { entry: nextEntry, index: lastIndex + 1 };
+      }
+    }
+  }
+
+  // 2. O(log n) Binary search fallback (for seeking or first-time lookup)
+  let low = 0;
+  let high = entries.length - 1;
+
+  while (low <= high) {
+    const mid = (low + high) >>> 1;
+    const entry = entries[mid];
+
+    if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
+      return { entry, index: mid };
+    } else if (adjustedTime < entry.start) {
+      high = mid - 1;
+    } else {
+      low = mid + 1;
+    }
+  }
+
+  return { entry: null, index: -1 };
+}
+
 export function getCurrentSubtitle(
   entries: SubtitleEntry[],
   currentTime: number,
   delay: number = 0
 ): SubtitleEntry | null {
-  const adjustedTime = currentTime - delay;
-  for (const entry of entries) {
-    if (adjustedTime >= entry.start && adjustedTime <= entry.end) {
-      return entry;
-    }
-  }
-  return null;
+  return getCurrentSubtitleWithIndex(entries, currentTime, delay).entry;
 }
 
 export function formatTime(seconds: number): string {
