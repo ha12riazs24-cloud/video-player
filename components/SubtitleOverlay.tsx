@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, Platform } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { SubtitleEntry } from '@/utils/srtParser';
 import { PlayerSettings } from '@/context/PlayerContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,7 +10,11 @@ interface SubtitleOverlayProps {
   bottomOffset?: number;
 }
 
-export function SubtitleOverlay({ subtitle, settings, bottomOffset = 60 }: SubtitleOverlayProps) {
+export const SubtitleOverlay = React.memo(function SubtitleOverlay({
+  subtitle,
+  settings,
+  bottomOffset = 60,
+}: SubtitleOverlayProps) {
   const insets = useSafeAreaInsets();
 
   if (!subtitle) return null;
@@ -35,7 +39,7 @@ export function SubtitleOverlay({ subtitle, settings, bottomOffset = 60 }: Subti
       </Text>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   container: {
